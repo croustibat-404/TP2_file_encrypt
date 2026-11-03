@@ -51,10 +51,15 @@ class CryptoWorker:
         à usage interne uniquement, à vous de
         déterminer quand et comment l'appeler.
         """
-
-        # TODO: compléter la fonction.
-
-        print("DEBUG: Nettoyage mémoire (fonction à implémenter pour le TP)")
+        if self.aes_key is not None:
+            for i in range(len(self.aes_key)):
+                self.aes_key[i] = 0
+            self.aes_key = None
+        
+        if self.hmac_key is not None:
+            for i in range(len(self.hmac_key)):
+                self.hmac_key[i] = 0
+            self.hmac_key = None
 
     def _load_keys(self) -> None:
         """
@@ -71,10 +76,14 @@ class CryptoWorker:
             Si aucune clé n'est trouvée dans
             le stockage sécurisé.
         """
-
-        # TODO: compléter la fonction.
-
-        print("DEBUG: Chargement des clés (fonction à implémenter pour le TP)")
+        cles = keyring.get_password(SERVICE_NAME, ACCOUNT_NAME)
+        if cles is not None:
+            donnees = cles.split(":")
+            self.aes_key = bytearray.fromhex(donnees[0])
+            self.hmac_key = bytearray.fromhex(donnees[1])
+        else:
+            raise RuntimeError("Aucune clé trouvée dans le stockage sécurisé.")
+        
 
     def check_key(self):
         """
