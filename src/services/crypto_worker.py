@@ -3,6 +3,9 @@ import json
 import os
 
 import keyring
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives import hashes, hmac, padding
+from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes
 
 ####
 #
@@ -52,9 +55,15 @@ class CryptoWorker:
         déterminer quand et comment l'appeler.
         """
 
-        # TODO: compléter la fonction.
+        for attr in ("aes_key", "hmac_key"):
+            key = getattr(self, attr)
 
-        print("DEBUG: Nettoyage mémoire (fonction à implémenter pour le TP)")
+            #Seul un bytearray est mutable : on peut donc écraser son contenu en place avant de le libérer.
+            if isinstance(key, bytearray):
+                for i in range(len(key)):
+                    key[i] = 0
+
+            setattr(self, attr, None)
 
     def _load_keys(self) -> None:
         """
