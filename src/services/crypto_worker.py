@@ -58,7 +58,7 @@ class CryptoWorker:
         for attr in ("aes_key", "hmac_key"):
             key = getattr(self, attr)
 
-            #Seul un bytearray est mutable : on peut donc écraser son contenu en place avant de le libérer.
+            # Seul un bytearray est mutable : on peut donc écraser son contenu en place avant de le libérer.
             if isinstance(key, bytearray):
                 for i in range(len(key)):
                     key[i] = 0
@@ -95,15 +95,10 @@ class CryptoWorker:
         {"exists": True} ou {"exists": False}
         """
 
-        # TODO: compléter la fonction.
+        stored = keyring.get_password(SERVICE_NAME, ACCOUNT_NAME)
+        is_key = stored is not None
 
-        # Exemple de retour attendu (hardcodé
-        # ici pour l'exemple).
-        # Vous pouvez passer is_key à True ou
-        # False pour tester le comportement
-        # des autres parties de l'application.
-        is_key = True
-        print(json.dumps({"exists": bool(is_key)}))
+        print(json.dumps({"exists": is_key}))
 
     def generate_key(self) -> None:
         """
@@ -115,11 +110,40 @@ class CryptoWorker:
 
         Elles sont ensuite converties en hexadécimal
         et stockées dans keyring au format : <aes_hex>:<hmac_hex>
+
+        Raises
+        ------
+        RuntimeError
+            Si une clé existe déjà dans le stockage sécurisé
+            (l'écraser rendrait les fichiers déjà chiffrés
+            impossibles à déchiffrer).
+
+        Utilisation d'IA
+        ----------------
+            Claude Opus 5.5 a été utilisé
+            pour compléter cette fonction.
+
+        Prompt
+        ------
+            "Aide moi a compléter une fonction python afin de générer deux clés
+            aléatoires de 256 bits en AES et HMAC sans dépendance
+            supplémentaire, les stocker dans keyring au format
+            <aes_hex>:<hmac_hex>"
         """
 
-        # TODO: compléter la fonction.
+        if keyring.get_password(SERVICE_NAME, ACCOUNT_NAME) is not None:
+            raise RuntimeError("Une clé existe déjà dans le stockage sécurisé.")
 
-        print("DEBUG: Génération de clé (fonction à implémenter pour le TP)")
+        try:
+            # 256 bits = 32 octets, issus du générateur
+            # aléatoire cryptographique du système d'exploitation.
+            self.aes_key = bytearray(os.urandom(32))
+            self.hmac_key = bytearray(os.urandom(32))
+
+            secret = f"{self.aes_key.hex()}:{self.hmac_key.hex()}"
+            keyring.set_password(SERVICE_NAME, ACCOUNT_NAME, secret)
+        finally:
+            self._clean_memory()
 
     def encrypt(self, input_path: str, output_path: str) -> None:
         """
