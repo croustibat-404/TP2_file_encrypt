@@ -264,6 +264,8 @@ class CryptoWorker:
             new_hmac = hmac.HMAC(self.hmac_key, hashes.SHA256())
             new_hmac.update(new_iv + texte_chiffre)
         Puis je compare avec le HMAC trouvé dans data mais comment je fais cette étape justement ?"
+        
+        "Comment effectuer l'étape de dépadding avec PKCS#7 ?"
         """
         self._load_keys()
         if self.aes_key is None or self.hmac_key is None:
