@@ -172,10 +172,10 @@ class CryptoWorker:
         5. Chiffrer avec AES-256-CBC
         6. Calculer HMAC sur IV + ciphertext
         7. Écrire IV + ciphertext + HMAC dans le fichier de sortie
-        
+
         Utilisation d'IA
         ----------------
-            ChatGPT 
+            ChatGPT
 
         Prompt
         ------
@@ -184,40 +184,39 @@ class CryptoWorker:
             if self.aes_key is None or self.hmac_key is None:
                         raise RuntimeError("Les clés de chiffrement ne sont pas disponibles.")
                     self._load_keys()
-                    
+
                     with(open(input_path, "rb") as f):
                         data = f.read()
-                    
+
                     # Ces 2 lignes ont été obtenues en regardant la doc de cryptography pour le padding pkcs7
                     padder = padding.PKCS7(128).padder()
-                    data_padded = padder.update(data) + padder.finalize() 
-                    
+                    data_padded = padder.update(data) + padder.finalize()
+
                     iv = os.urandom(16)"
         """
         if self.aes_key is None or self.hmac_key is None:
             raise RuntimeError("Les clés de chiffrement ne sont pas disponibles.")
         self._load_keys()
-        
-        with(open(input_path, "rb") as f):
+
+        with open(input_path, "rb") as f:
             data = f.read()
-        
+
         # Ces 2 lignes ont été obtenues en regardant la doc de cryptography pour le padding pkcs7
         padder = padding.PKCS7(128).padder()
-        data_padded = padder.update(data) + padder.finalize() 
-        
+        data_padded = padder.update(data) + padder.finalize()
+
         iv = os.urandom(16)
-        
+
         chiffreur = Cipher(algorithms.AES(self.aes_key), modes.CBC(iv)).encryptor()
-        
+
         texte_chiffre = chiffreur.update(data_padded) + chiffreur.finalize()
         message = iv + texte_chiffre
-        
+
         hmac_calcul = hmac.HMAC(self.hmac_key, hashes.SHA256())
         hmac_calcul.update(message)
         hmac_final = hmac_calcul.finalize()
         with open(output_path, "wb") as f:
             f.write(message + hmac_final)
-        
 
         # TODO: compléter la fonction.
 
@@ -253,10 +252,10 @@ class CryptoWorker:
         5. Dépadder avec PKCS#7
         6. Écrire les données déchiffrée
         dans le fichier de sortie
-        
+
         Utilisation d'IA
         ----------------
-            ChatGPT 
+            ChatGPT
 
         Prompts
         ------
@@ -264,46 +263,50 @@ class CryptoWorker:
             new_hmac = hmac.HMAC(self.hmac_key, hashes.SHA256())
             new_hmac.update(new_iv + texte_chiffre)
         Puis je compare avec le HMAC trouvé dans data mais comment je fais cette étape justement ?"
-        
+
         "Comment effectuer l'étape de dépadding avec PKCS#7 ?"
         """
         self._load_keys()
         if self.aes_key is None or self.hmac_key is None:
             raise RuntimeError("Les clés de chiffrement ne sont pas disponibles.")
-        
+
         with open(input_path, "rb") as f:
             data = f.read()
-            
+
         if len(data) < 64:
             raise RuntimeError("Fichier invalide ou corrompu (trop petit).")
-        
+
         new_iv = data[:16]
         texte_chiffre = data[16:-32]
         hmac_recu = data[-32:]
-        
+
         if (len(texte_chiffre) % 16 != 0) or (len(texte_chiffre) == 0):
-            raise RuntimeError("Fichier invalide ou corrompu (taille du texte chiffré non multiple de 16).")
-        
+            raise RuntimeError(
+                "Fichier invalide ou corrompu (taille du texte chiffré non multiple de 16)."
+            )
+
         new_hmac = hmac.HMAC(self.hmac_key, hashes.SHA256())
         new_hmac.update(new_iv + texte_chiffre)
-        
+
         try:
             new_hmac.verify(hmac_recu)
         except InvalidSignature:
-            raise RuntimeError("HMAC invalide, le fichier est corrompu ou a été modifié.")
-        
-        dechiffreur = Cipher(algorithms.AES(self.aes_key), modes.CBC(new_iv)).decryptor()
+            raise RuntimeError(
+                "HMAC invalide, le fichier est corrompu ou a été modifié."
+            )
+
+        dechiffreur = Cipher(
+            algorithms.AES(self.aes_key), modes.CBC(new_iv)
+        ).decryptor()
         data_dechiffree = dechiffreur.update(texte_chiffre) + dechiffreur.finalize()
-        
+
         depadder = padding.PKCS7(128).unpadder()
         data_finale = depadder.update(data_dechiffree) + depadder.finalize()
-        
+
         with open(output_path, "wb") as f:
             f.write(data_finale)
 
-        print(
-            f"DEBUG: Déchiffrement de {input_path} vers {output_path}"
-        )
+        print(f"DEBUG: Déchiffrement de {input_path} vers {output_path}")
 
 
 def main() -> None:
